@@ -36,7 +36,7 @@ export async function onRequestPost(context) {
     const extra = instructions ? `\nتعليمات إضافية من المستخدم: ${instructions}` : "";
     const prompt = `${baseInstruction}${extra}\n\n--- المحتوى ---\n${clippedText}`;
 
-    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
 
     const geminiRes = await fetch(geminiUrl, {
       method: "POST",
