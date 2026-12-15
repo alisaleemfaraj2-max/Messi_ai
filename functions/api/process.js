@@ -27,16 +27,21 @@ export async function onRequestPost(context) {
     const clippedText = rawText.length > maxChars ? rawText.slice(0, maxChars) : rawText;
 
     const modePrompts = {
-      summary: "قم بتلخيص المادة الدراسية التالية باللغة العربية بأسلوب واضح ومنظم مع عناوين ونقاط رئيسية تسهل المراجعة والحفظ:",
-      solve: "قم بحل الأسئلة أو التمارين التالية بدقة مع شرح خطوات الحل بوضوح باللغة العربية:",
-      report: "اكتب تقريراً أكاديمياً منظماً وشاملاً باللغة العربية استناداً إلى المادة التالية (مقدمة، محاور رئيسية، وخاتمة):"
+      summary: `أنت أستاذ جامعي خبير ومساعد دراسي متميز. اشرح المادة الدراسية التالية باللغة العربية **شرحاً مفصلاً وشاملاً** يغني الطالب عن الرجوع للمصدر، مع الالتزام بما يلي:
+1. تقسيم الشرح إلى محاور وعناوين رئيسية (##) وفرعية (###) واضحة ومنظمة.
+2. شرح كل مفهوم أو فكرة أو قاعدة بالتفصيل وبأسلوب سلس ومفهوم مع توضيح (لماذا وكيف) وليس الاكتفاء برؤوس أقلام.
+3. إدراج أمثلة توضيحية عملية لكل فكرة مهمة، مع الاحتفاظ بالمصطلحات العلمية أو الإنجليزية الأساسية بين قوسين بجانب ترجمتها العربية.
+4. وضع أهم القوانين أو الاستنتاجات أو التنبيهات الامتحانية داخل اقتباسات (>) لتبرز بشكل مميز.
+5. إنهاء الشرح بخلاصة مركزة لأهم النقاط التي يجب حفظها.`,
+      solve: "قم بحل الأسئلة أو التمارين التالية حلاً مفصلاً خطوة بخطوة باللغة العربية مع شرح فكرة كل خطوة وتوضيح القوانين أو القواعد المستخدمة:",
+      report: "اكتب تقريراً أكاديمياً مفصلاً ومنظماً باللغة العربية استناداً إلى المادة التالية (مقدمة تمهيدية، شرح تحليلي معمق للمحاور، أمثلة أو تطبيقات، وخاتمة شاملة):"
     };
 
     const baseInstruction = modePrompts[mode] || modePrompts.summary;
     const extra = instructions ? `\nتعليمات إضافية من المستخدم: ${instructions}` : "";
     const prompt = `${baseInstruction}${extra}\n\n--- المحتوى ---\n${clippedText}`;
 
-    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
 
     const geminiRes = await fetch(geminiUrl, {
       method: "POST",
@@ -49,7 +54,8 @@ export async function onRequestPost(context) {
           }
         ],
         generationConfig: {
-          temperature: 0.4
+          temperature: 0.45,
+          maxOutputTokens: 8192
         }
       })
     });
@@ -88,3 +94,4 @@ function jsonResponse(payload, status = 200) {
     }
   });
 }
+```[cite: 1]
