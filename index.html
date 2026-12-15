@@ -7,6 +7,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <style>
     :root {
       --bg: #f6f4ef;
@@ -153,23 +154,75 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 12px;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
       border-bottom: 1px solid var(--border);
       padding-bottom: 10px;
     }
-    .copy-btn {
-      background: #eee9dd;
-      border: 1px solid var(--border);
+    .result-actions {
+      display: flex;
+      gap: 8px;
+    }
+    .copy-btn, .pdf-btn {
       border-radius: 8px;
-      padding: 6px 12px;
+      padding: 7px 13px;
       font-size: 13px;
       font-weight: 700;
       cursor: pointer;
     }
+    .copy-btn {
+      background: #eee9dd;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .pdf-btn {
+      background: #1e3a8a;
+      border: 1px solid #1e3a8a;
+      color: #ffffff;
+    }
+    .pdf-btn:hover {
+      background: #172554;
+    }
     .result-body {
-      line-height: 1.8;
+      line-height: 1.85;
       font-size: 15px;
       overflow-wrap: break-word;
+      color: #1f2937;
+    }
+    .result-body h1, .result-body h2 {
+      color: #1e3a8a;
+      background: #eff6ff;
+      border-right: 4px solid #2563eb;
+      padding: 8px 12px;
+      border-radius: 6px;
+      margin-top: 18px;
+    }
+    .result-body h3 {
+      color: #92400e;
+      background: #fef3c7;
+      border-right: 4px solid #f59e0b;
+      padding: 6px 10px;
+      border-radius: 6px;
+      margin-top: 14px;
+    }
+    .result-body strong {
+      color: #b45309;
+    }
+    .result-body ul, .result-body ol {
+      padding-right: 22px;
+    }
+    .result-body li::marker {
+      color: #2563eb;
+      font-weight: bold;
+    }
+    .result-body blockquote {
+      background: #f0fdf4;
+      border-right: 4px solid #16a34a;
+      margin: 12px 0;
+      padding: 10px 14px;
+      border-radius: 6px;
+      color: #166534;
     }
   </style>
 </head>
@@ -207,7 +260,10 @@
     <div class="card result-card" id="resultCard">
       <div class="result-header">
         <strong>النتيجة</strong>
-        <button type="button" class="copy-btn" id="copyBtn">نسخ النص</button>
+        <div class="result-actions">
+          <button type="button" class="pdf-btn" id="pdfBtn">تحميل PDF ملون</button>
+          <button type="button" class="copy-btn" id="copyBtn">نسخ النص</button>
+        </div>
       </div>
       <div class="result-body" id="resultBody"></div>
     </div>
@@ -228,10 +284,12 @@
     const resultCard = document.getElementById('resultCard');
     const resultBody = document.getElementById('resultBody');
     const copyBtn = document.getElementById('copyBtn');
+    const pdfBtn = document.getElementById('pdfBtn');
 
     let selectedMode = 'summary';
     let extractedFileText = '';
     let lastPlainResult = '';
+    let uploadedBaseName = 'Messi_ai_Summary';
 
     document.querySelectorAll('.mode-btn').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -255,6 +313,7 @@
 
     async function handleFile(file) {
       fileNameEl.textContent = file.name;
+      uploadedBaseName = file.name.replace(/\.[^/.]+$/, "") + "_Messi_ai";
       setStatus('جاري قراءة الملف...', 'loading');
       try {
         const ext = file.name.split('.').pop().toLowerCase();
@@ -342,6 +401,40 @@
       await navigator.clipboard.writeText(lastPlainResult);
       copyBtn.textContent = 'تم النسخ!';
       setTimeout(() => copyBtn.textContent = 'نسخ النص', 1500);
+    });
+
+    pdfBtn.addEventListener('click', async () => {
+      if (!lastPlainResult) return;
+      pdfBtn.textContent = 'جاري تجهيز الـ PDF...';
+      pdfBtn.disabled = true;
+
+      const wrapper = document.createElement('div');
+      wrapper.dir = 'rtl';
+      wrapper.style.padding = '24px';
+      wrapper.style.background = '#ffffff';
+      wrapper.style.fontFamily = 'Tahoma, Arial, sans-serif';
+      wrapper.innerHTML = `
+        <div style="background: linear-gradient(135deg, #1e3a8a, #2563eb); color: #fff; padding: 16px 20px; border-radius: 10px; margin-bottom: 18px;">
+          <h2 style="margin: 0; font-size: 20px;">Messi_ai — ملخص دراسي منسق</h2>
+          <p style="margin: 4px 0 0; font-size: 12px; opacity: 0.9;">تم الإنشاء بواسطة مساعد الدراسة الذكي</p>
+        </div>
+        <div class="result-body">${resultBody.innerHTML}</div>
+      `;
+
+      const opt = {
+        margin: 10,
+        filename: uploadedBaseName + '.pdf',
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+      };
+
+      try {
+        await html2pdf().set(opt).from(wrapper).save();
+      } finally {
+        pdfBtn.textContent = 'تحميل PDF ملون';
+        pdfBtn.disabled = false;
+      }
     });
   </script>
 </body>
